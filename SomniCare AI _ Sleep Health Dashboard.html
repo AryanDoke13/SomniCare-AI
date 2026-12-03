@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>SomniCare AI | Sleep Health Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1b2340;--muted:#6b7490;--line:#e3e7f2;--brand:#5b5bd6;--g:#1f9d6b;--a:#d98a00;--r:#d6455d;--sb:#151b3a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1226;--card:#171d3a;--ink:#e8ebf8;--muted:#9aa3c4;--line:#27305a}}
+:root[data-theme="dark"]{--bg:#0e1226;--card:#171d3a;--ink:#e8ebf8;--muted:#9aa3c4;--line:#27305a}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;min-height:100vh}
+.sidebar{width:230px;background:var(--sb);color:#cdd3f0;padding:20px 16px;position:sticky;top:0;height:100vh;flex-shrink:0;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;gap:10px;align-items:center;margin-bottom:18px}.brand-icon{font-size:26px;color:#a9a9ff}
+.brand b{color:#fff;font-size:17px}.brand em{color:#a9a9ff}.brand small{display:block;font-size:11px;opacity:.7}
+.nav-label{font-size:10px;letter-spacing:.12em;opacity:.55;margin:6px 8px}
+.nav{color:inherit;text-decoration:none;padding:9px 12px;border-radius:9px;font-size:14px}.nav:hover,.nav.active{background:#262e5c;color:#fff}
+.sidebar-note{margin-top:14px;padding:10px;border:1px solid #2d3566;border-radius:10px;font-size:12px}.sidebar-note small{display:block;opacity:.7;margin-top:3px}
+.side-footer{margin-top:auto;font-size:11px;opacity:.6}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--g);margin-right:5px}
+.main{flex:1;min-width:0;padding:24px clamp(14px,3vw,34px)}
+.topbar,.section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.eyebrow{font-size:11px;letter-spacing:.12em;color:var(--brand);font-weight:700}
+h1{margin:4px 0;font-size:26px}h2{margin:0;font-size:20px}h3{margin:0;font-size:16px}
+.muted{color:var(--muted);font-size:13px;margin:3px 0 0}
+.status-pill,.date-chip{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:12px}
+section{margin-top:30px}.section-heading{margin-bottom:14px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:16px}
+.metric,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.metric-top{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
+.metric strong{display:block;font-size:30px;margin:8px 0 2px}.metric small{color:var(--muted);font-size:12px}.unit{font-size:13px!important}
+.metric-icon{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:14px}
+.blue{background:#dfe8ff;color:#2a55d6}.purple{background:#e9e1ff;color:#6a3fd1}.orange{background:#ffecd2;color:#c4700a}.green{background:#d8f5e6;color:#14804f}
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.panel-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px}
+.chart-tag{font-size:10px;letter-spacing:.1em;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 7px;height:fit-content}
+.chart-wrap{position:relative;height:260px}.report-chart{height:280px}
+.table-tools{display:flex;gap:8px;flex-wrap:wrap}
+input,select,.btn{font:inherit;font-size:13px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+.btn{cursor:pointer}.btn-primary{background:var(--brand);color:#fff;border-color:var(--brand)}.full{width:100%;margin-top:14px}
+.table-panel{padding:0;overflow:hidden}.table-scroll{max-height:420px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
+th{position:sticky;top:0;background:var(--card);text-align:left;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:10px 12px;border-bottom:1px solid var(--line)}
+tbody tr{cursor:pointer}tbody tr:hover{background:rgba(91,91,214,.08)}tbody tr.sel{background:rgba(91,91,214,.16)}
+.table-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 14px;font-size:12px;color:var(--muted)}
+.tag{padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600;white-space:nowrap}
+.t-H{background:#fde0e5;color:#b3243d}.t-S{background:#fff0cf;color:#9a6200}.t-F{background:#d8f5e6;color:#14804f}
+.report-layout{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:14px}
+@media(max-width:900px){.report-layout{grid-template-columns:1fr}.sidebar{display:none}}
+.report-charts{display:grid;gap:14px;min-width:0}
+.profile-top{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.avatar{width:52px;height:52px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700}
+.sleep-img svg{width:100%;height:auto;border-radius:12px;display:block}
+.cap{font-size:12px;color:var(--muted);margin:6px 0 4px;display:flex;justify-content:space-between;gap:6px}
+.bar{position:relative;height:10px;background:var(--line);border-radius:9px;margin:6px 0 4px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:9px}.bar u{position:absolute;top:-3px;bottom:-3px;border:2px solid var(--muted);border-radius:4px;opacity:.6}
+.risk-badge{display:inline-block;margin:12px 0 6px}
+.report-summary{font-size:13.5px;line-height:1.55}
+.mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini-stats div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.mini-stats span{display:block;font-size:11px;color:var(--muted)}
+.observations{margin:0;padding-left:18px;font-size:13.5px;line-height:1.7}
+.disclaimer{margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff6dd;color:#5c4400;font-size:12.5px;line-height:1.5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .disclaimer{background:#3a3112;color:#f2dfa0}}
+footer{margin:26px 0 8px;font-size:12px;color:var(--muted);text-align:center}
+@media print{.sidebar,.topbar,#overview,#patients,.btn,select,footer{display:none!important}.report-section{margin:0}}
+.ring{--p:0;width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--c,#5b5bd6) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex-shrink:0}
+.ring b{width:64px;height:64px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:20px}
+.row{display:flex;gap:14px;align-items:center;margin:12px 0}
+th[data-k]{cursor:pointer;user-select:none}th[data-k]:hover{color:var(--brand)}
+.star{cursor:pointer;color:#d9a400;font-size:16px}
+.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}.btn:hover{border-color:var(--brand)}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand"><span class="brand-icon">☾</span><div><b>SomniCare <em>AI</em></b><small>Sleep Health Studio</small></div></div>
+  <div class="nav-label">WORKSPACE</div>
+  <a class="nav active" href="#overview">▦ Overview</a>
+  <a class="nav" href="#patients">♙ Patient dataset</a>
+  <a class="nav" href="#report">◷ Patient report</a>
+  <div class="sidebar-note"><span class="dot"></span> Demo environment <small>50 sample records loaded</small></div>
+  <div class="side-footer">Student project prototype<br/>Not for clinical use</div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div><div class="eyebrow">HEALTH ANALYTICS / SLEEP</div><h1>Sleep health dashboard</h1><p class="muted">Explore sleep patterns, review sample patients, and generate an educational report.</p></div>
+    <div class="table-tools"><span class="status-pill"><span class="dot"></span> Dataset ready</span><button class="btn" id="themeBtn">◐ Theme</button></div>
+  </header>
+
+  <section id="overview">
+    <div class="section-heading"><div><h2>Overview</h2><p class="muted">Summary of the 50 fictional demo records</p></div><span class="date-chip">● Updated for demo</span></div>
+    <div class="metrics">
+      <article class="metric"><div class="metric-top"><span>Total records</span><span class="metric-icon blue">♙</span></div><strong id="totalPatients">50</strong><small>Sample patient profiles</small></article>
+      <article class="metric"><div class="metric-top"><span>Average sleep</span><span class="metric-icon purple">☾</span></div><strong><span id="avgSleep">—</span><small class="unit"> hrs/night</small></strong><small>Across all demo records</small></article>
+      <article class="metric"><div class="metric-top"><span>Snoring reported</span><span class="metric-icon orange">≈</span></div><strong id="snoringPct">—</strong><small>Yes or occasional</small></article>
+      <article class="metric"><div class="metric-top"><span>Screening flags</span><span class="metric-icon green">⌁</span></div><strong id="flagCount">—</strong><small>Higher category · not a diagnosis</small></article>
+    </div>
+    <div class="chart-grid">
+      <article class="panel"><div class="panel-head"><div><h3>Sleep duration distribution</h3><p class="muted">Number of sample patients by hours slept</p></div><span class="chart-tag">BAR CHART</span></div><div class="chart-wrap"><canvas id="sleepChart"></canvas></div></article>
+      <article class="panel"><div class="panel-head"><div><h3>Demo screening categories</h3><p class="muted">Rule-based flags for project demonstration</p></div><span class="chart-tag">BREAKDOWN</span></div><div class="chart-wrap"><canvas id="riskChart"></canvas></div></article>
+    </div>
+    <div class="chart-grid" style="margin-top:14px">
+      <article class="panel"><div class="panel-head"><div><h3>Explorer</h3><p class="muted" id="corr"></p></div><div class="table-tools"><select id="xAx" aria-label="X axis"></select><select id="yAx" aria-label="Y axis"></select></div></div><div class="chart-wrap"><canvas id="scatChart"></canvas></div></article>
+      <article class="panel"><div class="panel-head"><div><h3>Average sleep by group</h3><p class="muted">Age band and gender</p></div></div><div class="chart-wrap"><canvas id="grpChart"></canvas></div></article>
+    </div>
+    <div class="chart-grid" style="margin-top:14px"><article class="panel"><h3>Top 5 longest sleepers</h3><ol id="topL" class="observations"></ol></article><article class="panel"><h3>Top 5 shortest sleepers</h3><ol id="topS" class="observations"></ol></article></div>
+  </section>
+
+  <section id="patients">
+    <div class="section-heading"><div><h2>Patient dataset</h2><p class="muted">Click a row to open its individual report.</p></div>
+      <div class="table-tools"><input id="searchInput" type="search" placeholder="Search patient ID…" aria-label="Search patient ID"/>
+      <select id="riskFilter" aria-label="Filter by screening category"><option value="all">All categories</option><option value="H">Higher flags</option><option value="S">Some flags</option><option value="F">Fewer flags</option></select><select id="gSel" aria-label="Gender"><option value="all">All genders</option><option>Female</option><option>Male</option></select><select id="aSel" aria-label="Age band"><option value="all">All ages</option><option value="0">Under 30</option><option value="1">30–44</option><option value="2">45–59</option><option value="3">60+</option></select><label class="btn">Sleep ≥ <input id="hMin" type="range" min="4" max="9.5" step=".5" value="4" style="width:80px;vertical-align:middle;padding:0;border:0"> <b id="hMinV">4</b> h</label><label class="btn"><input type="checkbox" id="favOnly"> ★ only</label><button class="btn" id="resetF">Reset</button></div></div>
+    <div class="panel table-panel"><div class="table-scroll"><table><thead><tr><th></th><th data-k="id">Patient ID ⇅</th><th data-k="age">Age ⇅</th><th data-k="g">Gender ⇅</th><th data-k="h">Sleep / night ⇅</th><th data-k="aw">Awakenings ⇅</th><th data-k="sn">Snoring ⇅</th><th data-k="sl">Day sleepiness ⇅</th><th data-k="cat">Demo category ⇅</th></tr></thead><tbody id="patientRows"></tbody></table></div>
+    <div class="table-foot"><span id="tableCount">Showing 50 records</span><span>Fictional demo dataset · no real patient data</span></div></div>
+  </section>
+
+  <section id="report" class="report-section">
+    <div class="section-heading"><div><h2>Individual patient report</h2><p class="muted">A descriptive summary generated from the selected demo record.</p></div><div class="table-tools"><button class="btn" id="prevP">‹ Prev</button><select id="patientSelect" aria-label="Choose patient"></select><button class="btn" id="nextP">Next ›</button><button class="btn" id="rndP" title="Random patient">🎲</button><button class="btn" id="favBtn" title="Bookmark">☆</button><select id="cmpSelect" aria-label="Compare with"></select></div></div>
+    <div class="report-layout">
+      <article class="panel">
+        <div class="sleep-img" id="sleepImg"></div>
+        <div class="cap"><span id="imgCap"></span><b id="imgHrs"></b></div>
+        <div class="bar" id="hrBar"><u style="left:58.3%;width:16.7%" title="7–9 h typical adult range"></u><i id="hrFill"></i></div>
+        <div class="cap"><span>0 h</span><span>Outlined zone: 7–9 h</span><span>12 h</span></div>
+        <div class="profile-top" style="margin-top:12px"><div class="avatar" id="avatar">SL</div><div><span class="eyebrow">PATIENT SUMMARY</span><h3 id="reportPatientId">SLP001</h3><p id="patientMeta" class="muted"></p></div></div>
+        <span id="riskBadge" class="tag risk-badge"></span>
+        <p id="reportSummary" class="report-summary"></p><div class="row"><div class="ring" id="ring"><b>0</b></div><div id="scoreTxt" class="muted"></div></div>
+        <div class="mini-stats"><div><span>Sleep duration</span><b id="rSleep">—</b></div><div><span>Sleep latency</span><b id="rLatency">—</b></div><div><span>Awakenings</span><b id="rAwakenings">—</b></div><div><span>BMI</span><b id="rBmi">—</b></div></div>
+        <button class="btn full" id="copyRep">Copy report text</button><button class="btn btn-primary full" id="printReport">Print / Save report as PDF</button>
+      </article>
+      <div class="report-charts">
+        <article class="panel"><div class="panel-head"><div><h3>Sleep indicators</h3><p class="muted">Selected patient vs demo average</p></div></div><div class="chart-wrap report-chart"><canvas id="compareChart"></canvas></div></article>
+        <article class="panel"><div class="panel-head"><div><h3>Analysis &amp; observations</h3><p class="muted">Simple, transparent rule-based summary</p></div></div><ul id="observations" class="observations"></ul></article>
+        <article class="panel"><div class="panel-head"><div><h3>Sleep profile</h3><p class="muted">Radar, 0–10 (higher is better)</p></div></div><div class="chart-wrap"><canvas id="radChart"></canvas></div></article>
+        <article class="panel"><h3>Personalised tips</h3><ul id="tips" class="observations"></ul></article>
+        <article class="panel"><div class="panel-head"><div><h3>Bedtime planner</h3><p class="muted">90-minute cycles + this patient's fall-asleep time</p></div><input id="wake" type="time" value="07:00" aria-label="Wake time"></div><ul id="plan" class="observations"></ul></article>
+      </div>
+    </div>
+    <div class="disclaimer"><b>Important health notice:</b> This is an educational website using synthetic data and simple demonstration rules. It does not diagnose insomnia, sleep apnea, or any other disorder. A real screening model needs clinically appropriate, validated data and evaluation by qualified professionals. Seek medical advice for persistent sleep problems.</div>
+  </section>
+  <footer>SomniCare AI · Student prototype · Synthetic dataset of 50 records</footer>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+// id,age,gender(F/M),sleep_hours,latency_min,awakenings,snoring(N/O/Y),sleepiness,bmi,caffeine,active_days,category(F/S/H)
+const RAW=`SLP001,58,F,7.7,19,2,N,9,19.6,3,0,F
+SLP002,19,F,6.9,18,3,N,9,21.7,5,5,F
+SLP003,52,M,7,56,0,N,7,24.3,1,1,F
+SLP004,66,M,8.3,11,1,O,2,24.6,2,4,F
+SLP005,34,F,6.5,64,6,N,9,23.4,5,4,S
+SLP006,74,M,5.2,41,3,N,1,30.2,2,0,S
+SLP007,72,F,7.5,34,5,N,6,24.6,5,2,F
+SLP008,62,F,5.8,43,2,N,3,26.6,2,5,S
+SLP009,62,F,5.7,54,0,N,1,32.9,3,2,S
+SLP010,22,F,4.5,63,5,N,8,25.3,5,3,H
+SLP011,27,M,8,39,4,O,7,24.7,1,4,S
+SLP012,49,F,8.3,53,0,N,3,29.6,5,3,F
+SLP013,56,F,5.4,34,4,N,2,30.6,4,6,H
+SLP014,35,M,7.8,12,4,O,3,26.4,5,5,F
+SLP015,34,F,6.1,45,4,N,3,24.9,1,4,F
+SLP016,67,F,6.7,43,5,O,1,20.1,2,6,S
+SLP017,69,M,6.8,41,1,N,8,33.1,4,6,S
+SLP018,26,F,7.6,47,7,N,5,27.8,4,3,F
+SLP019,31,F,6.4,47,5,O,9,26.4,1,1,S
+SLP020,22,M,5.5,6,3,N,1,19.3,5,0,F
+SLP021,32,F,8.8,9,3,Y,8,22,1,5,S
+SLP022,77,M,5.3,20,7,O,4,19.7,5,3,S
+SLP023,40,M,4.6,8,1,N,7,31.5,0,1,S
+SLP024,30,F,8,39,7,N,7,21.4,3,1,S
+SLP025,73,F,4.4,40,1,N,9,33.5,0,6,H
+SLP026,72,F,7.6,15,6,O,8,22,3,0,S
+SLP027,28,M,7.9,64,7,Y,7,30.9,5,6,H
+SLP028,53,M,6.7,14,3,Y,4,35.9,4,5,S
+SLP029,52,F,6.7,42,7,N,1,35.8,0,6,S
+SLP030,29,F,6.3,43,1,N,7,20.2,4,1,F
+SLP031,55,F,5.7,42,5,Y,4,30.4,2,1,H
+SLP032,34,M,5.8,13,4,O,6,35.2,0,0,H
+SLP033,47,F,7.5,21,2,Y,2,34.3,2,2,S
+SLP034,28,M,7.1,58,4,N,9,23.5,5,0,S
+SLP035,78,F,6.5,52,2,Y,5,29.2,5,2,S
+SLP036,31,M,9.3,37,7,Y,1,19.7,3,6,S
+SLP037,35,F,8.8,45,4,N,8,28.2,3,4,S
+SLP038,18,F,6.7,9,2,N,6,28.8,1,3,F
+SLP039,26,F,5.7,55,0,Y,4,30.6,5,0,H
+SLP040,40,M,9.2,44,2,N,3,36.1,1,3,F
+SLP041,19,F,6.6,64,6,N,5,20.9,5,0,F
+SLP042,42,F,5.6,59,7,N,4,33.1,3,2,H
+SLP043,37,F,7,30,5,Y,2,35.9,2,2,S
+SLP044,59,M,8.5,48,5,N,2,34.2,2,1,S
+SLP045,55,M,8.3,27,5,O,9,20.1,4,1,S
+SLP046,34,F,7.1,50,6,N,9,35.1,4,5,S
+SLP047,64,F,6.4,47,5,Y,2,31.3,2,4,H
+SLP048,37,M,7.1,25,6,Y,9,20.4,3,5,S
+SLP049,78,M,5.5,44,4,O,9,33.4,2,2,H
+SLP050,31,M,4.3,55,5,O,8,26.2,1,4,H`;
+const GN={F:'Female',M:'Male'},SN={N:'No',O:'Occasional',Y:'Yes'},CN={F:'Fewer screening flags',S:'Some screening flags',H:'Higher screening flags'};
+const D=RAW.split('\n').map(r=>{const a=r.split(',');return{id:a[0],age:+a[1],g:GN[a[2]],h:+a[3],lat:+a[4],aw:+a[5],sn:SN[a[6]],sl:+a[7],bmi:+a[8],caf:+a[9],act:+a[10],c:a[11],cat:CN[a[11]]}});
+const $=id=>document.getElementById(id), avg=k=>D.reduce((s,p)=>s+p[k],0)/D.length;
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let cur=D[0],cmp=null;
+
+// Overview
+$('avgSleep').textContent=avg('h').toFixed(1);
+$('snoringPct').textContent=Math.round(D.filter(p=>p.sn!=='No').length/D.length*100)+'%';
+$('flagCount').textContent=D.filter(p=>p.c==='H').length;
+const bins=[['<5',0,5],['5–6',5,6],['6–7',6,7],['7–8',7,8],['8–9',8,9],['9+',9,99]];
+const tc=css('--muted'),gc=css('--line');
+Chart.defaults.color=tc;Chart.defaults.borderColor=gc;
+new Chart($('sleepChart'),{type:'bar',data:{labels:bins.map(b=>b[0]+' h'),datasets:[{label:'Patients',data:bins.map(b=>D.filter(p=>p.h>=b[1]&&p.h<b[2]).length),backgroundColor:['#d6455d','#e8893a','#d9b13a','#1f9d6b','#3a8fd6','#5b5bd6'],borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+new Chart($('riskChart'),{type:'doughnut',data:{labels:['Fewer flags','Some flags','Higher flags'],datasets:[{data:['F','S','H'].map(c=>D.filter(p=>p.c===c).length),backgroundColor:['#1f9d6b','#e0a21a','#d6455d'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom'}}}});
+
+// Table + select
+const tag=p=>`<span class="tag t-${p.c}">${p.cat}</span>`;
+$('patientSelect').innerHTML=D.map(p=>`<option value="${p.id}">${p.id} · ${p.age}y ${p.g} · ${p.h} h</option>`).join('');
+$('searchInput').oninput=drawRows;$('riskFilter').onchange=drawRows;
+$('patientRows').onclick=e=>{const tr=e.target.closest('tr');if(!tr)return;select(tr.dataset.id);$('report').scrollIntoView()};
+$('patientSelect').onchange=e=>select(e.target.value);
+$('printReport').onclick=()=>{try{window.print()}catch(e){}};
+
+// Sleep illustration: short (<6h), typical (6–8h), long (≥8h)
+function scene(p){
+  const k=p.h<6?0:p.h<8?1:2, blanket=['#b5534d','#4f8fd6','#3fae8c'][k];
+  const stars=[[40,25],[90,45],[140,20],[190,40],[230,22],[120,70],[60,70]].slice(0,k===0?2:k===1?4:7).map(s=>`<circle cx="${s[0]}" cy="${s[1]}" r="1.8" fill="#fff"/>`).join('');
+  const eyes=k===0?`<circle cx="66" cy="96" r="3.6" fill="#fff"/><circle cx="78" cy="96" r="3.6" fill="#fff"/><circle cx="66" cy="96" r="1.6" fill="#222"/><circle cx="78" cy="96" r="1.6" fill="#222"/><path d="M61 90q5-4 10 0M73 90q5-4 10 0" stroke="#5a3b24" stroke-width="1.6" fill="none"/>`
+    :`<path d="M62 96q4 4 8 0M74 96q4 4 8 0" stroke="#3a2a1c" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  const mouth=k===0?`<path d="M67 106q5-3 10 0" stroke="#7a3b3b" stroke-width="1.8" fill="none"/>`:`<path d="M68 105q4 3 8 0" stroke="#7a3b3b" stroke-width="1.8" fill="none"/>`;
+  const extra=k===0?`<text x="92" y="76" font-size="20" fill="#ffb4b4" font-weight="700">?!</text><path d="M86 88q-2 6 0 9q2-3 0-9" fill="#8fd3ff"/>`
+    :`<text x="96" y="82" font-size="${k===1?16:18}" fill="#cfd6ff" font-weight="700">Z</text><text x="112" y="64" font-size="${k===1?12:15}" fill="#cfd6ff" font-weight="700">z</text>${k===2?'<text x="128" y="46" font-size="22" fill="#cfd6ff" font-weight="700">Z</text><text x="150" y="30" font-size="12" fill="#cfd6ff">z</text>':''}`;
+  const hand=k===0?'<line x1="262" y1="118" x2="262" y2="108" stroke="#fff" stroke-width="2"/><line x1="262" y1="118" x2="270" y2="121" stroke="#fff" stroke-width="2"/>':'';
+  return `<svg viewBox="0 0 320 180" role="img" aria-label="${k===0?'Restless short sleep':k===1?'Typical sleep':'Long deep sleep'} illustration"><rect width="320" height="180" fill="#0f1b3d"/>${stars}
+<circle cx="278" cy="36" r="15" fill="#f6e7a8"/><circle cx="285" cy="31" r="13" fill="#0f1b3d"/>
+<rect x="0" y="150" width="320" height="30" fill="#1a2550"/>
+<rect x="22" y="84" width="14" height="70" rx="3" fill="#4a3a78"/><rect x="30" y="118" width="262" height="34" rx="6" fill="#5b4b8a"/>
+<ellipse cx="72" cy="112" rx="30" ry="9" fill="#ece8f8"/>
+<circle cx="72" cy="98" r="17" fill="#f2c9a0"/><path d="M55 96q2-18 18-17q15 0 16 14q-8-8-18-6q-10 1-16 9z" fill="#4a3220"/>
+${eyes}${mouth}
+<rect x="96" y="104" width="196" height="36" rx="14" fill="${blanket}"/><path d="M96 116h196" stroke="#fff" stroke-opacity=".25" stroke-width="3"/>
+<rect x="240" y="132" width="14" height="22" fill="#3a2f66"/><rect x="278" y="132" width="14" height="22" fill="#3a2f66"/>
+<circle cx="262" cy="118" r="0"/>${extra}</svg>`;
+}
+
+function observations(p){
+  const o=[];
+  o.push(p.h<6?`Sleep duration (${p.h} h) is below the commonly suggested 7–9 h for adults.`:p.h>9?`Sleep duration (${p.h} h) is longer than the usual 7–9 h range.`:p.h<7?`Sleep duration (${p.h} h) is slightly under the 7–9 h range.`:`Sleep duration (${p.h} h) is within the 7–9 h range.`);
+  o.push(p.lat>30?`It takes about ${p.lat} min to fall asleep, longer than the ~30 min often used as a reference.`:`Time to fall asleep (${p.lat} min) is within the usual range.`);
+  if(p.aw>=4)o.push(`${p.aw} night awakenings suggest fragmented sleep.`);
+  if(p.sn!=='No')o.push(`Snoring reported: ${p.sn.toLowerCase()}.`);
+  if(p.sl>=7)o.push(`Daytime sleepiness is high (${p.sl}/10).`);
+  if(p.bmi>=30)o.push(`BMI is ${p.bmi}, in the higher range.`);
+  if(p.caf>=4)o.push(`Caffeine intake is high (${p.caf} drinks/day).`);
+  if(p.act<=1)o.push(`Only ${p.act} active day${p.act===1?'':'s'} per week.`);
+  return o;
+}
+
+function select(id){
+  const p=cur=D.find(x=>x.id===id);
+  $('patientSelect').value=id;
+  const k=p.h<6?0:p.h<8?1:2;
+  $('sleepImg').innerHTML=scene(p);
+  $('imgCap').textContent=['Short sleep · under 6 h','Typical sleep · 6–8 h','Long sleep · 8 h or more'][k];
+  $('imgHrs').textContent=p.h+' h / night';
+  const f=$('hrFill');f.style.width=Math.min(p.h/12*100,100)+'%';f.style.background=['#d6455d','#4f8fd6','#3fae8c'][k];
+  $('avatar').textContent=p.id.slice(-2);
+  $('reportPatientId').textContent=p.id;
+  $('patientMeta').textContent=`Age ${p.age} · ${p.g}`;
+  const b=$('riskBadge');b.className=`tag risk-badge t-${p.c}`;b.textContent=p.cat;
+  $('reportSummary').textContent=`${p.id} is a ${p.age}-year-old ${p.g.toLowerCase()} who sleeps about ${p.h} hours a night, takes ${p.lat} minutes to fall asleep and wakes ${p.aw} time${p.aw===1?'':'s'} per night. Snoring: ${p.sn.toLowerCase()}. Daytime sleepiness ${p.sl}/10.`;
+  $('rSleep').textContent=p.h+' h';$('rLatency').textContent=p.lat+' min';$('rAwakenings').textContent=p.aw;$('rBmi').textContent=p.bmi;
+  $('observations').innerHTML=observations(p).map(t=>`<li>${t}</li>`).join('');
+  const sc=score(p),R=$('ring');R.style.setProperty('--p',sc);R.style.setProperty('--c',sc>=75?'#1f9d6b':sc>=55?'#e0a21a':'#d6455d');R.firstElementChild.textContent=sc;
+  const pc=Math.round(D.filter(x=>x.h<p.h).length/D.length*100);
+  $('scoreTxt').textContent=`${sc>=75?'Good':sc>=55?'Fair':'Needs attention'} demo sleep score · sleeps longer than ${pc}% of records`;
+  $('tips').innerHTML=tips(p).map(t=>`<li>${t}</li>`).join('');
+  $('favBtn').textContent=FAV.has(id)?'★':'☆';
+  plan();charts();scat();drawRows();
+}
+const FAV=new Set();try{JSON.parse(localStorage.getItem('somni_fav')||'[]').forEach(i=>FAV.add(i))}catch(e){}
+const saveFav=()=>{try{localStorage.setItem('somni_fav',JSON.stringify([...FAV]))}catch(e){}};
+let sk='id',sd=1,rad,sct,tt;
+const bands=[['<30',0,30],['30–44',30,45],['45–59',45,60],['60+',60,200]];
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
+function drawRows(){
+  const q=$('searchInput').value.trim().toLowerCase(),f=$('riskFilter').value,g=$('gSel').value,a=$('aSel').value,m=+$('hMin').value,fo=$('favOnly').checked;
+  $('hMinV').textContent=m;
+  const rows=D.filter(p=>p.id.toLowerCase().includes(q)&&(f==='all'||p.c===f)&&(g==='all'||p.g===g)&&(a==='all'||(p.age>=bands[a][1]&&p.age<bands[a][2]))&&p.h>=m&&(!fo||FAV.has(p.id)));
+  rows.sort((x,y)=>(typeof x[sk]==='number'?x[sk]-y[sk]:String(x[sk]).localeCompare(y[sk]))*sd);
+  $('patientRows').innerHTML=rows.map(p=>`<tr data-id="${p.id}" class="${p.id===cur.id?'sel':''}"><td><span class="star" data-s="${p.id}">${FAV.has(p.id)?'★':'☆'}</span></td><td><b>${p.id}</b></td><td>${p.age}</td><td>${p.g}</td><td>${p.h} h</td><td>${p.aw}</td><td>${p.sn}</td><td>${p.sl}/10</td><td>${tag(p)}</td></tr>`).join('')||'<tr><td colspan="9">No matching patients</td></tr>';
+  $('tableCount').textContent=`Showing ${rows.length} record${rows.length===1?'':'s'}`;
+}
+const AV={id:'Demo average'};['h','lat','aw','sl','caf','act','bmi'].forEach(k=>AV[k]=avg(k));
+const vec=x=>[x.h,x.lat/10,x.aw,x.sl,x.caf,x.act].map(v=>+v.toFixed(1));
+const rv=x=>[Math.min(x.h/9,1)*10,10-Math.min(x.lat,60)/6,10-Math.min(x.aw,7)*10/7,10-x.sl,10-x.caf*2,x.act/6*10].map(v=>+v.toFixed(1));
+const score=p=>Math.round(Math.max(0,Math.min(100,100-Math.min(40,Math.max(0,7-p.h)*12)-Math.max(0,p.h-9)*8-Math.min(15,Math.max(0,p.lat-20)*.3)-Math.min(15,p.aw*2.5)-(p.sn==='Yes'?8:p.sn==='Occasional'?4:0)-(p.sl>=7?8:0)-(p.caf>=4?4:0))));
+function tips(p){const t=[];
+  if(p.h<7)t.push('Move bedtime earlier by ~30 minutes each week until you reach 7–9 hours.');
+  if(p.h>9)t.push('Keep a fixed wake-up time, even on days off.');
+  if(p.lat>30)t.push('Wind down screen-free for 30–60 minutes before bed.');
+  if(p.aw>=4)t.push('Keep the room cool and dark, and limit fluids late in the evening.');
+  if(p.sn!=='No')t.push('Persistent snoring is worth discussing with a doctor.');
+  if(p.caf>=4)t.push('Try stopping caffeine after midday.');
+  if(p.act<=1)t.push('Add light activity on most days; it often helps sleep.');
+  if(p.sl>=7)t.push('Heavy daytime sleepiness: avoid driving when drowsy and seek advice if it persists.');
+  if(p.bmi>=30)t.push('Discuss weight and sleep with a clinician.');
+  return t.length?t:['Sleep habits look steady in this demo record. Keep a consistent routine.']}
+function plan(){const [hh,mm]=($('wake').value||'07:00').split(':').map(Number),w=hh*60+mm;
+  $('plan').innerHTML=[6,5,4].map(c=>{const t=((w-c*90-cur.lat)%1440+1440)%1440;return `<li><b>${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}</b> → ${c} cycles (${c*1.5} h sleep)</li>`}).join('')}
+function charts(){const q=D.find(x=>x.id===$('cmpSelect').value),S=[[cur,'#5b5bd6'],[AV,'#9aa3c4']];if(q)S.push([q,'#e0a21a']);
+  const bar=S.map(([x,c])=>({label:x.id,data:vec(x),backgroundColor:c,borderRadius:5}));
+  const rd=S.map(([x,c])=>({label:x.id,data:rv(x),borderColor:c,backgroundColor:c+'33',pointBackgroundColor:c}));
+  if(cmp){cmp.data.datasets=bar;cmp.update();rad.data.datasets=rd;rad.update()}else{
+    cmp=new Chart($('compareChart'),{type:'bar',data:{labels:['Sleep (h)','Latency (min÷10)','Awakenings','Sleepiness (1–10)','Caffeine/day','Active days/wk'],datasets:bar},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true}}}});
+    rad=new Chart($('radChart'),{type:'radar',data:{labels:['Duration','Fast onset','Continuity','Alertness','Low caffeine','Activity'],datasets:rd},options:{responsive:true,maintainAspectRatio:false,scales:{r:{min:0,max:10,ticks:{display:false}}},plugins:{legend:{position:'bottom'}}}})}}
+const AX={h:'Sleep hours',lat:'Sleep latency (min)',aw:'Awakenings',sl:'Sleepiness (1–10)',bmi:'BMI',caf:'Caffeine/day',act:'Active days/wk',age:'Age'};
+$('xAx').innerHTML=$('yAx').innerHTML=Object.entries(AX).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');$('xAx').value='bmi';$('yAx').value='h';
+function scat(){const x=$('xAx').value,y=$('yAx').value,mx=avg(x),my=avg(y);let sxy=0,sxx=0,syy=0;
+  D.forEach(p=>{sxy+=(p[x]-mx)*(p[y]-my);sxx+=(p[x]-mx)**2;syy+=(p[y]-my)**2});const r=sxy/Math.sqrt(sxx*syy||1);
+  $('corr').textContent=`Correlation r = ${r.toFixed(2)} (${Math.abs(r)<.2?'very weak':Math.abs(r)<.4?'weak':'moderate'}) · click a dot to open that patient`;
+  const ds=[{label:'Patients',data:D.map(p=>({x:p[x],y:p[y],id:p.id})),backgroundColor:'#5b5bd688',pointRadius:5},{label:cur.id,data:[{x:cur[x],y:cur[y],id:cur.id}],backgroundColor:'#d6455d',pointRadius:9}];
+  if(sct){sct.data.datasets=ds;sct.options.scales.x.title.text=AX[x];sct.options.scales.y.title.text=AX[y];sct.update()}
+  else sct=new Chart($('scatChart'),{type:'scatter',data:{datasets:ds},options:{responsive:true,maintainAspectRatio:false,onClick:(e,els,ch)=>{const el=els[0];if(el)select(ch.data.datasets[el.datasetIndex].data[el.index].id)},plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:AX[x]}},y:{title:{display:true,text:AX[y]}}}}})}
+const gAvg=g=>bands.map(b=>{const a=D.filter(p=>p.g===g&&p.age>=b[1]&&p.age<b[2]);return a.length?+(a.reduce((s,p)=>s+p.h,0)/a.length).toFixed(2):0});
+new Chart($('grpChart'),{type:'bar',data:{labels:bands.map(b=>b[0]),datasets:[{label:'Female',data:gAvg('Female'),backgroundColor:'#d65db1',borderRadius:5},{label:'Male',data:gAvg('Male'),backgroundColor:'#3a8fd6',borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true,title:{display:true,text:'Avg hours'}}}}});
+const srt=[...D].sort((a,b)=>b.h-a.h),li=a=>a.map(p=>`<li><a href="#report" data-id="${p.id}" style="color:var(--brand)">${p.id}</a> · ${p.h} h · age ${p.age}</li>`).join('');
+$('topL').innerHTML=li(srt.slice(0,5));$('topS').innerHTML=li(srt.slice(-5).reverse());
+document.querySelectorAll('#topL,#topS').forEach(e=>e.onclick=ev=>{const a=ev.target.closest('a');if(a){ev.preventDefault();select(a.dataset.id);$('report').scrollIntoView()}});
+$('cmpSelect').innerHTML='<option value="">Compare with…</option>'+D.map(p=>`<option value="${p.id}">${p.id}</option>`).join('');
+$('cmpSelect').onchange=charts;$('wake').oninput=plan;$('xAx').onchange=scat;$('yAx').onchange=scat;
+['gSel','aSel','hMin','favOnly'].forEach(i=>$(i).oninput=drawRows);
+$('resetF').onclick=()=>{$('searchInput').value='';$('riskFilter').value=$('gSel').value=$('aSel').value='all';$('hMin').value=4;$('favOnly').checked=false;sk='id';sd=1;drawRows()};
+document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{sk===th.dataset.k?sd=-sd:(sk=th.dataset.k,sd=1);drawRows()});
+$('patientRows').onclick=e=>{const st=e.target.closest('.star');if(st){const i=st.dataset.s;FAV.has(i)?FAV.delete(i):FAV.add(i);saveFav();toast(FAV.has(i)?i+' bookmarked':'Bookmark removed');$('favBtn').textContent=FAV.has(cur.id)?'★':'☆';drawRows();return}
+  const tr=e.target.closest('tr');if(tr&&tr.dataset.id){select(tr.dataset.id);$('report').scrollIntoView()}};
+$('favBtn').onclick=()=>{FAV.has(cur.id)?FAV.delete(cur.id):FAV.add(cur.id);saveFav();$('favBtn').textContent=FAV.has(cur.id)?'★':'☆';toast(FAV.has(cur.id)?'Bookmarked':'Bookmark removed');drawRows()};
+const step=d=>select(D[(D.indexOf(cur)+d+D.length)%D.length].id);
+$('prevP').onclick=()=>step(-1);$('nextP').onclick=()=>step(1);$('rndP').onclick=()=>select(D[Math.floor(Math.random()*D.length)].id);
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+$('copyRep').onclick=async()=>{const t=`${cur.id}: ${$('reportSummary').textContent}\nDemo sleep score: ${score(cur)}/100\n`+observations(cur).map(x=>'• '+x).join('\n');try{await navigator.clipboard.writeText(t);toast('Report copied')}catch(e){toast('Copy not available here')}};
+function retheme(){const t=css('--muted'),g=css('--line');Chart.defaults.color=t;Chart.defaults.borderColor=g;Object.values(Chart.instances).forEach(c=>{c.options.color=t;Object.values(c.options.scales||{}).forEach(s=>{s.grid=Object.assign(s.grid||{},{color:g});s.ticks=Object.assign(s.ticks||{},{color:t});if(s.title)s.title.color=t;if(s.angleLines)s.angleLines.color=g});c.update()})}
+let dark=matchMedia('(prefers-color-scheme: dark)').matches;
+function theme(){document.documentElement.dataset.theme=dark?'dark':'light';setTimeout(retheme,30)}
+$('themeBtn').onclick=()=>{dark=!dark;theme()};
+select(D[0].id);theme();
+</script>
+</body>
+</html>
